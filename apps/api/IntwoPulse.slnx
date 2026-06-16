@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="IntwoPulse.Api/IntwoPulse.Api.csproj" />
+  <Project Path="IntwoPulse.Application/IntwoPulse.Application.csproj" />
+  <Project Path="IntwoPulse.Domain/IntwoPulse.Domain.csproj" />
+  <Project Path="IntwoPulse.Infrastructure/IntwoPulse.Infrastructure.csproj" />
+  <Project Path="IntwoPulse.Tests/IntwoPulse.Tests.csproj" />
+</Solution>
