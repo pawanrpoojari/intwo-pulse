@@ -23,6 +23,7 @@ public static class AdminEndpoints
             .RequireAuthorization("IntwoAdmin");
 
         admin.MapGet("/users", ListUsersAsync).WithName("ListUsers");
+        admin.MapGet("/users/{id:guid}", GetUserAsync).WithName("GetUser");
         admin.MapPost("/users/{id:guid}/approve", ApproveUserAsync).WithName("ApproveUser");
         admin.MapPost("/users/{id:guid}/disable", DisableUserAsync).WithName("DisableUser");
         admin.MapPost("/users/{id:guid}/assign-customer", AssignCustomerAsync).WithName("AssignCustomer");
@@ -61,6 +62,27 @@ public static class AdminEndpoints
             .ToListAsync(cancellationToken);
 
         return Results.Ok(users.Select(UserMapping.ToSummaryDto));
+    }
+
+    private static async Task<IResult> GetUserAsync(
+        Guid id,
+        AppDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var user = await db.Users
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(u => u.Customer)
+            .Include(u => u.LegalEntities)
+            .Include(u => u.FeatureFlags)
+            .FirstOrDefaultAsync(u => u.UserId == id, cancellationToken);
+
+        if (user is null)
+        {
+            return NotFoundUser(id);
+        }
+
+        return Results.Ok(UserMapping.ToProfileDto(user));
     }
 
     private static async Task<IResult> ApproveUserAsync(

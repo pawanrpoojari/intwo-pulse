@@ -64,10 +64,20 @@ builder.Services.AddApiVersioning(options =>
 
 builder.Services.AddIntwoSwagger(builder.Configuration);
 
+var portalOrigin = builder.Configuration["Cors:PortalOrigin"] ?? "http://localhost:5173";
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Portal", policy =>
+        policy.WithOrigins(portalOrigin)
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseIntwoSwagger(builder.Configuration);
+app.UseCors("Portal");
 app.UseHsts();
 app.UseHttpsRedirection();
 
