@@ -1,13 +1,58 @@
 import { API_BASE_URL } from "../auth/authConfig";
 import type { IAuthProvider } from "../auth/IAuthProvider";
 import { authProvider } from "../auth/ExpoAuthSessionProvider";
-import { AccessDeniedError, ApiError, type ApiProblem } from "./types";
+import {
+  AccessDeniedError,
+  ApiError,
+  type ApiProblem,
+  type CreatePurchaseRequisitionLineRequest,
+  type CreatePurchaseRequisitionRequest,
+  type MetadataItem,
+  type PurchaseRequisition,
+  type PurchaseRequisitionLine,
+  type PurchaseRequisitionSummary,
+  type UpdatePurchaseRequisitionLineRequest,
+  type UpdatePurchaseRequisitionRequest,
+  type UserProfile,
+  type WorkflowActionResult,
+} from "./types";
 
 async function parseProblem(response: Response): Promise<ApiProblem | undefined> {
   try {
     return (await response.json()) as ApiProblem;
   } catch {
     return undefined;
+  }
+}
+
+function buildQuery(params: Record<string, string | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) {
+      search.set(key, value);
+    }
+  }
+  const qs = search.toString();
+  return qs ? `?${qs}` : "";
+}
+
+const REQUEST_TIMEOUT_MS = 12_000;
+
+async function fetchWithTimeout(url: string, options: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new ApiError(
+        `Could not reach the API at ${API_BASE_URL}. Make sure the API is running and your phone is on the same Wi-Fi.`,
+        0,
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -24,7 +69,7 @@ export async function apiFetch<T>(
     throw new AccessDeniedError("Please sign in to continue.");
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -68,7 +113,63 @@ export async function apiFetch<T>(
 }
 
 export const api = {
-  getProfile: () => apiFetch<import("./types").UserProfile>("/api/v1/me/profile"),
-  register: () =>
-    apiFetch<import("./types").UserProfile>("/api/v1/me/register", { method: "POST" }),
+  getProfile: () => apiFetch<UserProfile>("/api/v1/me/profile"),
+  register: () => apiFetch<UserProfile>("/api/v1/me/register", { method: "POST" }),
+
+  listPurchaseRequisitions: (params: {
+    status?: string;
+    search?: string;
+    legalEntity?: string;
+  }) =>
+    apiFetch<PurchaseRequisitionSummary[]>(
+      `/api/v1/purchase-requisitions${buildQuery(params)}`,
+    ),
+
+  getPurchaseRequisition: (id: string) =>
+    apiFetch<PurchaseRequisition>(`/api/v1/purchase-requisitions/${id}`),
+
+  createPurchaseRequisition: (body: CreatePurchaseRequisitionRequest) =>
+    apiFetch<PurchaseRequisition>("/api/v1/purchase-requisitions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  updatePurchaseRequisition: (id: string, body: UpdatePurchaseRequisitionRequest) =>
+    apiFetch<PurchaseRequisition>(`/api/v1/purchase-requisitions/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+
+  listLines: (id: string) =>
+    apiFetch<PurchaseRequisitionLine[]>(`/api/v1/purchase-requisitions/${id}/lines`),
+
+  addLine: (id: string, body: CreatePurchaseRequisitionLineRequest) =>
+    apiFetch<PurchaseRequisitionLine>(`/api/v1/purchase-requisitions/${id}/lines`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  updateLine: (id: string, lineId: string, body: UpdatePurchaseRequisitionLineRequest) =>
+    apiFetch<PurchaseRequisitionLine>(
+      `/api/v1/purchase-requisitions/${id}/lines/${lineId}`,
+      { method: "PUT", body: JSON.stringify(body) },
+    ),
+
+  deleteLine: (id: string, lineId: string) =>
+    apiFetch<void>(`/api/v1/purchase-requisitions/${id}/lines/${lineId}`, {
+      method: "DELETE",
+    }),
+
+  submitPurchaseRequisition: (id: string, comment?: string) =>
+    apiFetch<WorkflowActionResult>(`/api/v1/purchase-requisitions/${id}/submit`, {
+      method: "POST",
+      body: JSON.stringify({ comment: comment ?? null }),
+    }),
+
+  getCategories: () =>
+    apiFetch<MetadataItem[]>("/api/v1/purchase-requisitions/metadata/categories"),
+  getUnits: () => apiFetch<MetadataItem[]>("/api/v1/purchase-requisitions/metadata/units"),
+  getCurrencies: () =>
+    apiFetch<MetadataItem[]>("/api/v1/purchase-requisitions/metadata/currencies"),
+  getVendors: () => apiFetch<MetadataItem[]>("/api/v1/purchase-requisitions/metadata/vendors"),
 };

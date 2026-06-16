@@ -65,7 +65,7 @@ public sealed class D365Client(
         }
 
         var filterClause = filters.Count > 0 ? $"&$filter={Uri.EscapeDataString(string.Join(" and ", filters))}" : string.Empty;
-        var url = $"{config.EnvironmentUrl}/data/PurchaseRequisitionHeaders?$select=RecId,RequisitionNumber,RequisitionStatus,RequisitionerName,LegalEntityId,CurrencyCode,RequestedDate,TotalAmount{filterClause}&$orderby=RequisitionNumber desc";
+        var url = $"{config.EnvironmentUrl}/data/PurchaseRequisitionHeaders?$select=RecId,RequisitionNumber,RequisitionStatus,RequisitionerName,LegalEntityId,CurrencyCode,RequestedDate,TotalAmount,BusinessJustification{filterClause}&$orderby=RequisitionNumber desc";
 
         using var request = CreateRequest(HttpMethod.Get, url, token);
         using var response = await http.SendAsync(request, cancellationToken);
@@ -446,7 +446,9 @@ public sealed class D365Client(
             PrWorkflowStatusMapper.FromD365(header.RequisitionStatus),
             header.TotalAmount ?? 0,
             header.CurrencyCode ?? string.Empty,
-            header.RequestedDate.HasValue ? DateOnly.FromDateTime(header.RequestedDate.Value) : null);
+            header.RequestedDate.HasValue ? DateOnly.FromDateTime(header.RequestedDate.Value) : null,
+            header.BusinessJustification,
+            null);
 
     private static PurchaseRequisitionDto MapDetail(
         PurchaseRequisitionHeaderOData header,

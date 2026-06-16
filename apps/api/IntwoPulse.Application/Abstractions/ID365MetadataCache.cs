@@ -9,4 +9,6 @@ public interface ID365MetadataCache
     Task<IReadOnlyList<UnitOfMeasureDto>> GetUnitsAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CurrencyDto>> GetCurrenciesAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<VendorDto>> GetVendorsAsync(CancellationToken cancellationToken);
 }

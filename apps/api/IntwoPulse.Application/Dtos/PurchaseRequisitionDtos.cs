@@ -10,7 +10,9 @@ public sealed record PurchaseRequisitionSummaryDto(
     PrWorkflowStatus WorkflowStatus,
     decimal TotalAmount,
     string Currency,
-    DateOnly? DeliveryDate);
+    DateOnly? DeliveryDate,
+    string? Description,
+    string? Vendor);
 
 public sealed record FinancialDimensionsDto(
     string? CostCenter,
@@ -92,3 +94,5 @@ public sealed record ProcurementCategoryDto(string Code, string Name);
 public sealed record UnitOfMeasureDto(string Code, string Name);
 
 public sealed record CurrencyDto(string Code, string Name);
+
+public sealed record VendorDto(string Code, string Name);

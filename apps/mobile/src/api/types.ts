@@ -5,6 +5,14 @@ export enum UserStatus {
   Rejected = 3,
 }
 
+export enum PrWorkflowStatus {
+  Draft = 0,
+  Submitted = 1,
+  InReview = 2,
+  Approved = 3,
+  Rejected = 4,
+}
+
 export interface UserProfile {
   userId: string;
   email: string;
@@ -15,6 +23,103 @@ export interface UserProfile {
   customerName: string | null;
   legalEntities: string[];
   features: { featureKey: string; isEnabled: boolean }[];
+}
+
+export interface PurchaseRequisitionSummary {
+  id: string;
+  requisitionNumber: string;
+  requester: string;
+  legalEntity: string;
+  workflowStatus: PrWorkflowStatus;
+  totalAmount: number;
+  currency: string;
+  deliveryDate: string | null;
+  description: string | null;
+  vendor: string | null;
+}
+
+export interface FinancialDimensions {
+  costCenter: string | null;
+  department: string | null;
+  project: string | null;
+}
+
+export interface PurchaseRequisitionLine {
+  id: string;
+  lineNumber: number;
+  category: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  amount: number;
+  vendor: string | null;
+  deliveryAddress: string | null;
+  financialDimensions: FinancialDimensions | null;
+}
+
+export interface PurchaseRequisition {
+  id: string;
+  requisitionNumber: string;
+  requester: string;
+  legalEntity: string;
+  currency: string;
+  deliveryDate: string | null;
+  justification: string | null;
+  workflowStatus: PrWorkflowStatus;
+  totalAmount: number;
+  notes: string | null;
+  lines: PurchaseRequisitionLine[];
+}
+
+export interface CreatePurchaseRequisitionRequest {
+  legalEntity: string;
+  currency: string;
+  deliveryDate: string | null;
+  justification: string | null;
+  notes: string | null;
+}
+
+export interface UpdatePurchaseRequisitionRequest {
+  legalEntity?: string | null;
+  currency?: string | null;
+  deliveryDate?: string | null;
+  justification?: string | null;
+  notes?: string | null;
+}
+
+export interface CreatePurchaseRequisitionLineRequest {
+  category: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  vendor?: string | null;
+  deliveryAddress?: string | null;
+  financialDimensions?: FinancialDimensions | null;
+}
+
+export interface UpdatePurchaseRequisitionLineRequest {
+  category?: string | null;
+  description?: string | null;
+  quantity?: number | null;
+  unit?: string | null;
+  unitPrice?: number | null;
+  vendor?: string | null;
+  deliveryAddress?: string | null;
+  financialDimensions?: FinancialDimensions | null;
+}
+
+export interface WorkflowActionResult {
+  requisitionId: string;
+  workflowInstanceId: string | null;
+  workflowStatus: PrWorkflowStatus;
+  message: string;
+}
+
+export interface MetadataItem {
+  code: string;
+  name: string;
 }
 
 export interface ApiProblem {

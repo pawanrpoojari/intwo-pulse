@@ -61,6 +61,22 @@ public sealed class D365MetadataCacheService(
             },
             cancellationToken);
 
+    public Task<IReadOnlyList<VendorDto>> GetVendorsAsync(CancellationToken cancellationToken) =>
+        GetOrLoadAsync(
+            "vendors",
+            async (config, token) =>
+            {
+                var url = $"{config.EnvironmentUrl}/data/VendorsV2?$select=VendorAccountNumber,VendorOrganizationName&$top=500";
+                return await FetchListAsync<VendorOData, VendorDto>(
+                    url,
+                    token,
+                    x => new VendorDto(
+                        x.VendorAccountNumber ?? string.Empty,
+                        x.VendorOrganizationName ?? x.VendorAccountNumber ?? string.Empty),
+                    cancellationToken);
+            },
+            cancellationToken);
+
     private async Task<IReadOnlyList<TDto>> GetOrLoadAsync<TDto>(
         string entityKey,
         Func<DynamicsTenantConfig, string, Task<IReadOnlyList<TDto>>> loader,
@@ -137,6 +153,13 @@ public sealed class DemoD365MetadataCache : ID365MetadataCache
         new("AED", "UAE Dirham"),
     ];
 
+    private static readonly IReadOnlyList<VendorDto> Vendors =
+    [
+        new("1001", "Contoso Electronics"),
+        new("2002", "Fabrikam Supplies"),
+        new("3003", "Adventure Works IT"),
+    ];
+
     public Task<IReadOnlyList<ProcurementCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken) =>
         Task.FromResult(Categories);
 
@@ -145,4 +168,7 @@ public sealed class DemoD365MetadataCache : ID365MetadataCache
 
     public Task<IReadOnlyList<CurrencyDto>> GetCurrenciesAsync(CancellationToken cancellationToken) =>
         Task.FromResult(Currencies);
+
+    public Task<IReadOnlyList<VendorDto>> GetVendorsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(Vendors);
 }

@@ -20,6 +20,8 @@ export const tokens = {
     warning: "#CA5010",
     danger: "#D13438",
     white: "#FFFFFF",
+    accentSurface: "#E8F4FD",
+    accentMuted: "#0078D41A",
   },
   font: {
     headlineWeight: "700" as const,

@@ -478,7 +478,9 @@ public sealed class DemoD365Client(DemoPurchaseRequisitionStore store) : ID365Cl
             requisition.WorkflowStatus,
             requisition.TotalAmount,
             requisition.Currency,
-            requisition.DeliveryDate);
+            requisition.DeliveryDate,
+            requisition.Justification ?? requisition.Lines.FirstOrDefault()?.Description,
+            requisition.Lines.FirstOrDefault()?.Vendor);
 
     private static PurchaseRequisitionDto MapDetail(DemoRequisition requisition) =>
         new(

@@ -83,6 +83,13 @@ internal sealed class CurrencyOData
     public string? Name { get; set; }
 }
 
+internal sealed class VendorOData
+{
+    public string? VendorAccountNumber { get; set; }
+
+    public string? VendorOrganizationName { get; set; }
+}
+
 internal static class ODataFilter
 {
     public static string Escape(string value) => value.Replace("'", "''", StringComparison.Ordinal);

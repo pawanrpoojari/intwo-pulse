@@ -104,6 +104,7 @@ api.MapGet("/status", () => Results.Ok(new
 api.MapAuthEndpoints();
 api.MapAdminEndpoints();
 api.MapPurchaseRequisitionEndpoints();
+api.MapMetadataEndpoints();
 
 app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
