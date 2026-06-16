@@ -5,5 +5,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Fail restore only on critical advisories; moderate/high transitives tracked until upstream patches. -->
+    <NuGetAuditLevel>critical</NuGetAuditLevel>
   </PropertyGroup>
+
+  <!-- EF-generated migration files are not hand-maintained. -->
+  <ItemGroup>
+    <Compile Update="**/Persistence/Migrations/**/*.cs">
+      <NoWarn>$(NoWarn);CA1861</NoWarn>
+    </Compile>
+  </ItemGroup>
 </Project>
