@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Http.Resilience;
 
 namespace IntwoPulse.Infrastructure;
 
@@ -19,10 +20,48 @@ public static class DependencyInjection
     {
         services.AddScoped<ITenantContext, TenantContext>();
         services.AddScoped<IAuditWriter, AuditWriter>();
-        services.AddScoped<ID365Client, StubD365Client>();
         services.AddSingleton<OnboardedTenantRegistry>();
         services.AddSingleton<IOnboardedTenantRegistry>(sp => sp.GetRequiredService<OnboardedTenantRegistry>());
         services.AddHostedService(sp => sp.GetRequiredService<OnboardedTenantRegistry>());
+
+        services.Configure<DynamicsOptions>(configuration.GetSection(DynamicsOptions.SectionName));
+        services.AddMemoryCache();
+        services.AddHttpContextAccessor();
+
+        services.AddScoped<ITenantResolver, TenantResolver>();
+
+        var demoMode = configuration.GetValue<bool>($"{DynamicsOptions.SectionName}:DemoMode");
+        if (demoMode)
+        {
+            services.AddSingleton<DemoPurchaseRequisitionStore>();
+            services.AddScoped<DemoD365Client>();
+            services.AddScoped<ID365Client>(sp => sp.GetRequiredService<DemoD365Client>());
+            services.AddScoped<ID365MetadataCache, DemoD365MetadataCache>();
+        }
+        else
+        {
+            services.AddScoped<IUserAssertionProvider, UserAssertionProvider>();
+            services.AddSingleton<ICertificateProvider, KeyVaultCertificateProvider>();
+            services.AddSingleton<ConfidentialClientApplicationFactory>();
+            services.AddScoped<IOboTokenService, OboTokenService>();
+
+            services.AddHttpClient<D365Client>()
+                .AddStandardResilienceHandler(resilience =>
+                {
+                    resilience.Retry.ShouldRetryAfterHeader = true;
+                    resilience.Retry.MaxRetryAttempts = 4;
+                });
+
+            services.AddHttpClient<D365MetadataCacheService>()
+                .AddStandardResilienceHandler(resilience =>
+                {
+                    resilience.Retry.ShouldRetryAfterHeader = true;
+                    resilience.Retry.MaxRetryAttempts = 4;
+                });
+
+            services.AddScoped<ID365Client>(sp => sp.GetRequiredService<D365Client>());
+            services.AddScoped<ID365MetadataCache>(sp => sp.GetRequiredService<D365MetadataCacheService>());
+        }
 
         var connectionString = configuration.GetConnectionString("Sql");
         if (string.IsNullOrWhiteSpace(connectionString))

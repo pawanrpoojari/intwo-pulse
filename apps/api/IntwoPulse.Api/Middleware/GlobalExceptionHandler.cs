@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using IntwoPulse.Application.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +13,31 @@ public sealed partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandle
         CancellationToken cancellationToken)
     {
         var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+
+        if (exception is AdminConsentRequiredException consent)
+        {
+            LogAdminConsentRequired(consent.CustomerId, consent.CustomerName, traceId);
+
+            var consentProblem = new ProblemDetails
+            {
+                Type = "https://intwo.cloud/errors/admin-consent-required",
+                Title = "Admin consent required",
+                Status = StatusCodes.Status403Forbidden,
+                Detail = consent.Message,
+                Instance = httpContext.Request.Path,
+                Extensions =
+                {
+                    ["traceId"] = traceId,
+                    ["customerId"] = consent.CustomerId,
+                    ["customerName"] = consent.CustomerName,
+                    ["errorCode"] = "AdminConsentRequired",
+                },
+            };
+
+            httpContext.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await httpContext.Response.WriteAsJsonAsync(consentProblem, cancellationToken);
+            return true;
+        }
 
         LogUnhandledException(exception, traceId);
 
@@ -33,6 +59,11 @@ public sealed partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandle
 
         return true;
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Admin consent required for customer {CustomerName} ({CustomerId}). TraceId={TraceId}")]
+    private partial void LogAdminConsentRequired(Guid customerId, string customerName, string traceId);
 
     [LoggerMessage(
         Level = LogLevel.Error,

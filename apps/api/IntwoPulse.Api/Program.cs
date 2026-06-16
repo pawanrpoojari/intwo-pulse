@@ -44,6 +44,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddScoped<IAuthorizationHandler, IntwoAdminAuthorizationHandler>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<AssignCustomerRequestValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<CreatePurchaseRequisitionRequestValidator>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddHealthChecks()
@@ -92,6 +93,7 @@ api.MapGet("/status", () => Results.Ok(new
 
 api.MapAuthEndpoints();
 api.MapAdminEndpoints();
+api.MapPurchaseRequisitionEndpoints();
 
 app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
