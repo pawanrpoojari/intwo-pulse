@@ -7,11 +7,18 @@ public interface ITenantContext
 {
     Guid? CustomerId { get; }
 
+    Guid? UserId { get; }
+
     string? EntraTenantId { get; }
 
     string? EntraObjectId { get; }
 
     bool IsIntwoAdmin { get; }
 
-    void SetContext(Guid? customerId, string entraTenantId, string entraObjectId, bool isIntwoAdmin);
+    void SetContext(
+        Guid? customerId,
+        Guid? userId,
+        string entraTenantId,
+        string entraObjectId,
+        bool isIntwoAdmin);
 }

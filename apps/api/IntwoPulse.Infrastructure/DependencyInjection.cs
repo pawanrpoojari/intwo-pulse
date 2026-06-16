@@ -1,7 +1,9 @@
-using Azure.Identity;
-using Azure.Security.KeyVault.Secrets;
+using IntwoPulse.Application.Abstractions;
+using IntwoPulse.Infrastructure.Dynamics;
 using IntwoPulse.Infrastructure.Persistence;
 using IntwoPulse.Infrastructure.Security;
+using Azure.Identity;
+using Azure.Security.KeyVault.Secrets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +17,12 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddScoped<Application.Abstractions.ITenantContext, TenantContext>();
+        services.AddScoped<ITenantContext, TenantContext>();
+        services.AddScoped<IAuditWriter, AuditWriter>();
+        services.AddScoped<ID365Client, StubD365Client>();
+        services.AddSingleton<OnboardedTenantRegistry>();
+        services.AddSingleton<IOnboardedTenantRegistry>(sp => sp.GetRequiredService<OnboardedTenantRegistry>());
+        services.AddHostedService(sp => sp.GetRequiredService<OnboardedTenantRegistry>());
 
         var connectionString = configuration.GetConnectionString("Sql");
         if (string.IsNullOrWhiteSpace(connectionString))

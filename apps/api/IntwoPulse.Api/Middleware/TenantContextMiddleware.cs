@@ -1,14 +1,33 @@
+using IntwoPulse.Application.Abstractions;
+using IntwoPulse.Infrastructure.Persistence;
+using IntwoPulse.Api.Extensions;
+using Microsoft.EntityFrameworkCore;
+
 namespace IntwoPulse.Api.Middleware;
 
-/// <summary>
-/// Placeholder until authentication is implemented in Phase 3.
-/// Will populate ITenantContext from validated token claims only — never from request input.
-/// </summary>
 public sealed class TenantContextMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, ITenantContext tenant, AppDbContext db)
     {
-        // TODO Phase 3: resolve oid/tid from ClaimsPrincipal and set ITenantContext.
+        if (context.User.Identity?.IsAuthenticated == true)
+        {
+            var oid = context.User.GetEntraObjectId();
+            var tid = context.User.GetEntraTenantId();
+
+            if (!string.IsNullOrWhiteSpace(oid) && !string.IsNullOrWhiteSpace(tid))
+            {
+                var user = await db.Users
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(
+                        u => u.EntraObjectId == oid && u.EntraTenantId == tid,
+                        context.RequestAborted);
+
+                var isAdmin = user?.IsIntwoAdmin == true;
+                tenant.SetContext(user?.CustomerId, user?.UserId, tid, oid, isAdmin);
+            }
+        }
+
         await next(context);
     }
 }

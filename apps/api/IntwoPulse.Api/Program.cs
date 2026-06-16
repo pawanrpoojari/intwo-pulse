@@ -1,8 +1,17 @@
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Asp.Versioning.Builder;
+using FluentValidation;
+using IntwoPulse.Api.Authorization;
+using IntwoPulse.Api.Configuration;
+using IntwoPulse.Api.Endpoints;
 using IntwoPulse.Api.Middleware;
+using IntwoPulse.Application.Validation;
 using IntwoPulse.Infrastructure;
 using Azure.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
+using Microsoft.Identity.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +31,19 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNEC
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
+
+builder.Services.AddSingleton<IPostConfigureOptions<JwtBearerOptions>, JwtBearerIssuerValidatorConfigure>();
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("IntwoAdmin", policy =>
+        policy.Requirements.Add(new IntwoAdminRequirement()));
+});
+builder.Services.AddScoped<IAuthorizationHandler, IntwoAdminAuthorizationHandler>();
+
+builder.Services.AddValidatorsFromAssemblyContaining<AssignCustomerRequestValidator>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddHealthChecks()
@@ -39,13 +61,18 @@ builder.Services.AddApiVersioning(options =>
     options.SubstituteApiVersionInUrl = true;
 });
 
+builder.Services.AddIntwoSwagger(builder.Configuration);
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseIntwoSwagger(builder.Configuration);
 app.UseHsts();
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseMiddleware<TenantContextMiddleware>();
+app.UseAuthorization();
 
 ApiVersionSet versionSet = app.NewApiVersionSet()
     .HasApiVersion(new Asp.Versioning.ApiVersion(1, 0))
@@ -63,13 +90,15 @@ api.MapGet("/status", () => Results.Ok(new
 }))
 .WithName("GetApiStatus");
 
+api.MapAuthEndpoints();
+api.MapAdminEndpoints();
+
 app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
     Predicate = _ => false,
 });
 
 app.MapHealthChecks("/health/ready");
-
 app.MapHealthChecks("/health/startup");
 
 app.Run();
