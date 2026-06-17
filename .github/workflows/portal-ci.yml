@@ -31,11 +31,16 @@ jobs:
       - name: Install and build
         working-directory: apps/portal
         env:
-          VITE_PORTAL_CLIENT_ID: ${{ secrets.VITE_PORTAL_CLIENT_ID }}
-          VITE_API_APP_ID: ${{ secrets.VITE_API_APP_ID }}
+          # Public Entra app IDs (same as appsettings.json / dev.bicepparam) — not secrets.
+          VITE_PORTAL_CLIENT_ID: 6633f8c7-a397-4e8e-a257-ec78406d5584
+          VITE_API_APP_ID: 1c7e89ef-3e17-44ba-a3e7-b61ee51db999
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
           VITE_REDIRECT_URI: ${{ secrets.VITE_REDIRECT_URI }}
         run: |
+          if [ "$VITE_API_APP_ID" = "77c8311c-c821-4dd8-ad62-9ba8b117d127" ]; then
+            echo "::error::VITE_API_APP_ID must be the API app (1c7e89ef-...), not the Mobile app (77c8311c-...)."
+            exit 1
+          fi
           npm install
           npm run build
 
