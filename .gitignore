@@ -105,6 +105,7 @@ Desktop.ini
 # =========================
 *.publishsettings
 local.settings.json
+infra/output/
 
 # =========================
 # Test / coverage

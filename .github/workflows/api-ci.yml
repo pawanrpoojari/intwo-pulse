@@ -1,0 +1,68 @@
+name: api-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - '.github/workflows/api-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  API_PROJECT: apps/api/IntwoPulse.Api/IntwoPulse.Api.csproj
+  TEST_PROJECT: apps/api/IntwoPulse.Tests/IntwoPulse.Tests.csproj
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore and test
+        run: |
+          dotnet restore "${{ env.API_PROJECT }}"
+          dotnet test "${{ env.TEST_PROJECT }}" --configuration Release --no-restore
+
+      - name: Publish API
+        run: dotnet publish "${{ env.API_PROJECT }}" -c Release -o ./publish
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to staging slot (if configured)
+        if: vars.API_USE_STAGING_SLOT == 'true'
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_API_WEBAPP_NAME }}
+          slot-name: staging
+          package: ./publish
+
+      - name: Swap staging to production
+        if: vars.API_USE_STAGING_SLOT == 'true'
+        run: |
+          az webapp deployment slot swap \
+            --resource-group "${{ secrets.AZURE_RESOURCE_GROUP }}" \
+            --name "${{ secrets.AZURE_API_WEBAPP_NAME }}" \
+            --slot staging
+
+      - name: Deploy directly to production slot
+        if: vars.API_USE_STAGING_SLOT != 'true'
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_API_WEBAPP_NAME }}
+          package: ./publish
