@@ -53,7 +53,10 @@ const useStyles = makeStyles({
   legalSelected: {
     backgroundColor: tokens.color.accent,
     color: tokens.color.white,
-    borderColor: tokens.color.accent,
+    borderTopColor: tokens.color.accent,
+    borderRightColor: tokens.color.accent,
+    borderBottomColor: tokens.color.accent,
+    borderLeftColor: tokens.color.accent,
   },
 });
 

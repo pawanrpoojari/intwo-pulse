@@ -71,13 +71,19 @@ export function Section({
 
 export function Card({
   className,
+  style,
   children,
 }: {
   className?: string;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
   const styles = useLayoutStyles();
-  return <div className={mergeClasses(styles.card, className)}>{children}</div>;
+  return (
+    <div className={mergeClasses(styles.card, className)} style={style}>
+      {children}
+    </div>
+  );
 }
 
 export { fluentTokens };

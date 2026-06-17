@@ -2,7 +2,6 @@ import {
   Button,
   makeStyles,
   mergeClasses,
-  Toolbar,
   ToolbarButton,
 } from "@fluentui/react-components";
 import {
