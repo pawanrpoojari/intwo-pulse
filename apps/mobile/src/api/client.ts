@@ -38,15 +38,24 @@ function buildQuery(params: Record<string, string | undefined>): string {
 
 const REQUEST_TIMEOUT_MS = 12_000;
 
+function isFetchAborted(error: unknown): boolean {
+  if (error instanceof Error && error.name === "AbortError") {
+    return true;
+  }
+
+  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return message.includes("abort") || message.includes("cancel");
+}
+
 async function fetchWithTimeout(url: string, options: RequestInit): Promise<Response> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
+    if (isFetchAborted(error)) {
       throw new ApiError(
-        `Could not reach the API at ${API_BASE_URL}. Make sure the API is running and your phone is on the same Wi-Fi.`,
+        `Could not reach the API at ${API_BASE_URL}. Make sure the API is running (dotnet run --urls "http://0.0.0.0:5140") and your phone is on the same Wi-Fi.`,
         0,
       );
     }

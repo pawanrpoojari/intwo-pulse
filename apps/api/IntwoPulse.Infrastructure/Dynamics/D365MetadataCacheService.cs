@@ -24,12 +24,16 @@ public sealed class D365MetadataCacheService(
             "categories",
             async (config, token) =>
             {
-                var url = $"{config.EnvironmentUrl}/data/ProcurementProductCategories?$select=FriendlyName,Name&$top=500";
-                return await FetchListAsync<ProcurementCategoryOData, ProcurementCategoryDto>(
-                    url,
-                    token,
-                    x => new ProcurementCategoryDto(x.Name ?? x.FriendlyName ?? string.Empty, x.FriendlyName ?? x.Name ?? string.Empty),
-                    cancellationToken);
+                var url =
+                    $"{config.EnvironmentUrl}/data/ProductCategories?$select=ProductCategoryHierarchyName,CategoryName,FriendlyCategoryName&$top=500";
+                var rows = await FetchRowsAsync<ProcurementCategoryOData>(url, token, cancellationToken);
+                IReadOnlyList<ProcurementCategoryDto> items = rows
+                    .Where(IsProcurementCategory)
+                    .Select(x => new ProcurementCategoryDto(
+                        x.CategoryName ?? string.Empty,
+                        x.FriendlyCategoryName ?? x.CategoryName ?? string.Empty))
+                    .ToList();
+                return items;
             },
             cancellationToken);
 
@@ -38,11 +42,13 @@ public sealed class D365MetadataCacheService(
             "units",
             async (config, token) =>
             {
-                var url = $"{config.EnvironmentUrl}/data/UnitsOfMeasure?$select=Symbol,Description&$top=500";
+                var url = $"{config.EnvironmentUrl}/data/UnitsOfMeasure?$select=UnitSymbol,UnitDescription&$top=500";
                 return await FetchListAsync<UnitOfMeasureOData, UnitOfMeasureDto>(
                     url,
                     token,
-                    x => new UnitOfMeasureDto(x.Symbol ?? string.Empty, x.Description ?? x.Symbol ?? string.Empty),
+                    x => new UnitOfMeasureDto(
+                        x.UnitSymbol ?? string.Empty,
+                        x.UnitDescription ?? x.UnitSymbol ?? string.Empty),
                     cancellationToken);
             },
             cancellationToken);
@@ -101,10 +107,9 @@ public sealed class D365MetadataCacheService(
         return items;
     }
 
-    private async Task<IReadOnlyList<TDto>> FetchListAsync<TRow, TDto>(
+    private async Task<IReadOnlyList<TRow>> FetchRowsAsync<TRow>(
         string url,
         string token,
-        Func<TRow, TDto> map,
         CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -112,10 +117,37 @@ public sealed class D365MetadataCacheService(
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
         using var response = await http.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await EnsureD365SuccessAsync(response, cancellationToken);
 
         var doc = await response.Content.ReadFromJsonAsync<ODataList<TRow>>(JsonOptions, cancellationToken);
-        return doc?.Value.Select(map).ToList() ?? [];
+        return doc?.Value ?? [];
+    }
+
+    private async Task<IReadOnlyList<TDto>> FetchListAsync<TRow, TDto>(
+        string url,
+        string token,
+        Func<TRow, TDto> map,
+        CancellationToken cancellationToken)
+    {
+        var rows = await FetchRowsAsync<TRow>(url, token, cancellationToken);
+        return rows.Select(map).ToList();
+    }
+
+    private static bool IsProcurementCategory(ProcurementCategoryOData row) =>
+        row.ProductCategoryHierarchyName?.Contains("Procurement", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static async Task EnsureD365SuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            return;
+        }
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        throw new HttpRequestException(
+            $"D365 OData request failed ({(int)response.StatusCode}): {body}",
+            null,
+            response.StatusCode);
     }
 
     private async Task<string> AcquireTokenAsync(Guid customerId, CancellationToken cancellationToken)

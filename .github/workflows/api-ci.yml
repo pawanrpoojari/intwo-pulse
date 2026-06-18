@@ -13,6 +13,7 @@ permissions:
   contents: read
 
 env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   DOTNET_VERSION: '10.0.x'
   API_PROJECT: apps/api/IntwoPulse.Api/IntwoPulse.Api.csproj
   TEST_PROJECT: apps/api/IntwoPulse.Tests/IntwoPulse.Tests.csproj

@@ -1,10 +1,9 @@
 import { Stack, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   useCreatePurchaseRequisition,
   usePrMetadata,
-  useProfile,
 } from "../../../src/api/hooks";
 import { DatePickerField } from "../../../src/components/ui/DatePickerField";
 import { FormField } from "../../../src/components/ui/FormField";
@@ -21,32 +20,20 @@ function defaultDeliveryDate(): string {
 export default function CreatePurchaseRequisitionScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const profileQuery = useProfile();
   const metadataQuery = usePrMetadata();
   const createMutation = useCreatePurchaseRequisition();
 
-  const [legalEntity, setLegalEntity] = useState("USMF");
   const [currency, setCurrency] = useState("USD");
   const [deliveryDate, setDeliveryDate] = useState(defaultDeliveryDate());
   const [justification, setJustification] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const legalEntityOptions = useMemo(() => {
-    const entities = profileQuery.data?.legalEntities?.length
-      ? profileQuery.data.legalEntities
-      : ["USMF"];
-    return entities.map((code) => ({ code, name: code }));
-  }, [profileQuery.data?.legalEntities]);
-
   useEffect(() => {
-    if (profileQuery.data?.legalEntities?.[0]) {
-      setLegalEntity(profileQuery.data.legalEntities[0]);
-    }
     if (metadataQuery.data?.currencies[0]) {
       setCurrency(metadataQuery.data.currencies[0].code);
     }
-  }, [profileQuery.data, metadataQuery.data]);
+  }, [metadataQuery.data]);
 
   const handleCreate = async () => {
     setError(null);
@@ -57,7 +44,6 @@ export default function CreatePurchaseRequisitionScreen() {
 
     try {
       const created = await createMutation.mutateAsync({
-        legalEntity,
         currency,
         deliveryDate,
         justification: justification.trim(),
@@ -97,13 +83,6 @@ export default function CreatePurchaseRequisitionScreen() {
             submit when ready.
           </Text>
         </View>
-
-        <OptionPicker
-          label="Company (legal entity)"
-          value={legalEntity}
-          options={legalEntityOptions}
-          onChange={setLegalEntity}
-        />
 
         <OptionPicker
           label="Currency"

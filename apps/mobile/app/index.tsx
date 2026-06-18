@@ -15,10 +15,11 @@ import {
   useProfile,
   useRegisterMutation,
 } from "../src/api/hooks";
-import { UserStatus } from "../src/api/types";
+import { UserStatus, ApiError } from "../src/api/types";
 import { useAuth } from "../src/auth/AuthContext";
-import { REDIRECT_URI } from "../src/auth/authConfig";
+import { API_BASE_URL, REDIRECT_URI } from "../src/auth/authConfig";
 import { PrimaryButton } from "../src/components/ui/PrimaryButton";
+import { AppLogo } from "../src/components/ui/AppLogo";
 import { ADMIN_CONTACT_EMAIL } from "../src/modules/dashboardModules";
 import { useTheme } from "../src/theme/ThemeProvider";
 
@@ -29,14 +30,14 @@ export default function LoginScreen() {
   const router = useRouter();
   const { isReady, isAuthenticated, signIn, signOut } = useAuth();
   const [completingSignIn, setCompletingSignIn] = useState(false);
-  const profileQuery = useProfile(isReady && isAuthenticated);
+  const profileQuery = useProfile(isReady && isAuthenticated && !completingSignIn);
 
-  // Warm the profile cache as soon as a stored session is detected on app open.
+  // Warm the profile cache when restoring an existing session — not during active sign-in.
   useEffect(() => {
-    if (isReady && isAuthenticated) {
+    if (isReady && isAuthenticated && !completingSignIn) {
       void prefetchProfile();
     }
-  }, [isReady, isAuthenticated]);
+  }, [isReady, isAuthenticated, completingSignIn]);
 
   if (isReady && isAuthenticated && profileQuery.isSuccess) {
     if (profileQuery.data.status === UserStatus.Approved) {
@@ -136,6 +137,10 @@ function LoginForm({
       if (isProfileNotFound(e)) {
         return;
       }
+      if (e instanceof ApiError) {
+        setError(e.message);
+        return;
+      }
       setError(e instanceof Error ? e.message : "Sign-in failed.");
     } finally {
       setBusy(null);
@@ -174,7 +179,7 @@ function LoginForm({
           },
         ]}
       >
-        <Text style={[styles.logo, { color: theme.colors.white }]}>Intwo Pulse</Text>
+        <AppLogo size={88} style={styles.logo} />
         <Text style={[styles.tagline, { color: theme.colors.white }]}>
           Dynamics 365 in your pocket
         </Text>
@@ -237,6 +242,12 @@ function LoginForm({
             <Text selectable style={[styles.devUri, { color: theme.colors.textSecondary }]}>
               {REDIRECT_URI}
             </Text>
+            <Text style={[styles.devLabel, { color: theme.colors.textMuted, marginTop: 8 }]}>
+              Dev — API base URL
+            </Text>
+            <Text selectable style={[styles.devUri, { color: theme.colors.textSecondary }]}>
+              {API_BASE_URL}
+            </Text>
           </View>
         )}
       </View>
@@ -265,7 +276,7 @@ function AwaitingApprovalView({
           },
         ]}
       >
-        <Text style={[styles.logo, { color: theme.colors.white }]}>Intwo Pulse</Text>
+        <AppLogo size={72} style={styles.logo} />
       </View>
       <View style={[styles.body, { padding: theme.spacing.lg }]}>
         <Text style={[styles.sectionLabel, { color: theme.colors.textMuted }]}>REGISTRATION</Text>
@@ -292,8 +303,8 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
     paddingHorizontal: 24,
   },
-  logo: { fontSize: 32, fontWeight: "700" },
-  tagline: { fontSize: 16, marginTop: 8, opacity: 0.9 },
+  logo: { marginBottom: 12 },
+  tagline: { fontSize: 16, opacity: 0.9 },
   body: { flex: 1 },
   sectionLabel: {
     fontSize: 12,

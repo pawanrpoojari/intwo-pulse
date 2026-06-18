@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
 import {
   useAddLine,
   usePrMetadata,
+  useProfile,
   usePurchaseRequisition,
   useUpdateLine,
 } from "../../../src/api/hooks";
@@ -25,41 +26,61 @@ export default function LineEditorScreen() {
   const isNew = !lineId;
   const detailQuery = usePurchaseRequisition(requisitionId ?? "");
   const metadataQuery = usePrMetadata();
+  const profileQuery = useProfile();
   const addLineMutation = useAddLine(requisitionId ?? "");
   const updateLineMutation = useUpdateLine(requisitionId ?? "");
 
   const existingLine = detailQuery.data?.lines.find((line) => line.id === lineId);
 
+  const [buyingLegalEntity, setBuyingLegalEntity] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [unit, setUnit] = useState("");
   const [unitPrice, setUnitPrice] = useState("");
-  const [vendor, setVendor] = useState<string | null>(null);
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const requisition = detailQuery.data;
   const currency = requisition?.currency ?? "USD";
 
+  const buyingLegalEntityOptions = useMemo(() => {
+    const entities = profileQuery.data?.legalEntities?.length
+      ? profileQuery.data.legalEntities
+      : ["USMF"];
+    return entities.map((code) => ({ code, name: code }));
+  }, [profileQuery.data?.legalEntities]);
+
   useEffect(() => {
     if (existingLine) {
+      setBuyingLegalEntity(existingLine.buyingLegalEntity ?? "");
       setCategory(existingLine.category);
       setDescription(existingLine.description);
       setQuantity(String(existingLine.quantity));
       setUnit(existingLine.unit);
       setUnitPrice(String(existingLine.unitPrice));
-      setVendor(existingLine.vendor);
       setDeliveryAddress(existingLine.deliveryAddress ?? "");
       return;
     }
 
     if (requisition && isNew) {
+      setBuyingLegalEntity(
+        requisition.lines[0]?.buyingLegalEntity
+          ?? profileQuery.data?.legalEntities[0]
+          ?? buyingLegalEntityOptions[0]?.code
+          ?? "",
+      );
       setUnit(metadataQuery.data?.units[0]?.code ?? "ea");
-      setVendor(requisition.lines[0]?.vendor ?? metadataQuery.data?.vendors[0]?.code ?? null);
       setDeliveryAddress(requisition.lines[0]?.deliveryAddress ?? "DXB-HQ");
     }
-  }, [existingLine, requisition, isNew, metadataQuery.data]);
+  }, [
+    existingLine,
+    requisition,
+    isNew,
+    metadataQuery.data,
+    profileQuery.data?.legalEntities,
+    buyingLegalEntityOptions,
+  ]);
 
   const amount = useMemo(() => {
     const qty = Number.parseFloat(quantity) || 0;
@@ -71,6 +92,11 @@ export default function LineEditorScreen() {
     setError(null);
     const qty = Number.parseFloat(quantity);
     const price = Number.parseFloat(unitPrice);
+
+    if (!buyingLegalEntity) {
+      setError("Please select a buying legal entity.");
+      return;
+    }
 
     if (!category || !description || !unit || Number.isNaN(qty) || Number.isNaN(price)) {
       setError("Please fill in category, description, quantity, unit, and unit price.");
@@ -85,7 +111,7 @@ export default function LineEditorScreen() {
           quantity: qty,
           unit,
           unitPrice: price,
-          vendor,
+          legalEntity: buyingLegalEntity,
           deliveryAddress: deliveryAddress || null,
         });
       } else if (lineId) {
@@ -97,7 +123,7 @@ export default function LineEditorScreen() {
             quantity: qty,
             unit,
             unitPrice: price,
-            vendor,
+            legalEntity: buyingLegalEntity,
             deliveryAddress: deliveryAddress || null,
           },
         });
@@ -108,7 +134,7 @@ export default function LineEditorScreen() {
     }
   };
 
-  if (detailQuery.isLoading || metadataQuery.isLoading) {
+  if (detailQuery.isLoading || metadataQuery.isLoading || profileQuery.isLoading) {
     return (
       <>
         <Stack.Screen options={{ title: isNew ? "Add line" : "Edit line" }} />
@@ -124,16 +150,17 @@ export default function LineEditorScreen() {
         style={{ flex: 1, backgroundColor: theme.colors.backgroundAlt }}
         contentContainerStyle={{ padding: theme.spacing.lg }}
       >
-        <ReadOnlyField
-          label="Header currency (default)"
-          value={currency}
+        <OptionPicker
+          label="Buying legal entity"
+          value={buyingLegalEntity}
+          options={buyingLegalEntityOptions}
+          onChange={setBuyingLegalEntity}
         />
 
         <OptionPicker
           label="Category"
           value={category}
           options={metadataQuery.data?.categories ?? []}
-          valueKey="name"
           onChange={setCategory}
         />
 
@@ -166,14 +193,6 @@ export default function LineEditorScreen() {
         />
 
         <ReadOnlyField label="Line amount (calculated)" value={formatMoney(amount, currency)} />
-
-        <OptionPicker
-          label="Vendor"
-          value={vendor}
-          options={metadataQuery.data?.vendors ?? []}
-          onChange={setVendor}
-          placeholder="Select vendor…"
-        />
 
         <FormField
           label="Delivery address"

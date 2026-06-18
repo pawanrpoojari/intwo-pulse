@@ -64,7 +64,10 @@ export class ExpoAuthSessionProvider implements IAuthProvider {
     });
 
     await request.makeAuthUrlAsync(DISCOVERY);
-    const result = await request.promptAsync(DISCOVERY);
+    const result = await request.promptAsync(DISCOVERY, {
+      // Keep the auth session alive while the app resumes from the system browser.
+      showInRecents: true,
+    });
 
     if (result.type !== "success" || !result.params.code) {
       throw new Error(
@@ -74,17 +77,7 @@ export class ExpoAuthSessionProvider implements IAuthProvider {
       );
     }
 
-    const tokenResponse = await AuthSession.exchangeCodeAsync(
-      {
-        clientId: MOBILE_CLIENT_ID,
-        code: result.params.code,
-        redirectUri: REDIRECT_URI,
-        extraParams: {
-          code_verifier: request.codeVerifier ?? "",
-        },
-      },
-      DISCOVERY,
-    );
+    const tokenResponse = await exchangeCodeWithRetry(request, result.params.code);
 
     await this.applyTokenResponse(tokenResponse);
 
@@ -198,6 +191,54 @@ function decodeJwtPayload(token: string): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+async function exchangeCodeWithRetry(
+  request: AuthSession.AuthRequest,
+  code: string,
+  attempts = 3,
+): Promise<AuthSession.TokenResponse> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+      }
+
+      return await AuthSession.exchangeCodeAsync(
+        {
+          clientId: MOBILE_CLIENT_ID,
+          code,
+          redirectUri: REDIRECT_URI,
+          extraParams: {
+            code_verifier: request.codeVerifier ?? "",
+          },
+        },
+        DISCOVERY,
+      );
+    } catch (error) {
+      lastError = error;
+      const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+      const retryable =
+        message.includes("cancel") ||
+        message.includes("abort") ||
+        message.includes("network") ||
+        message.includes("fetch failed");
+      if (!retryable || attempt === attempts - 1) {
+        break;
+      }
+    }
+  }
+
+  const message =
+    lastError instanceof Error ? lastError.message : "Microsoft sign-in could not be completed.";
+  if (message.toLowerCase().includes("cancel")) {
+    throw new Error(
+      "Microsoft sign-in was interrupted. Close other apps, try again, and complete sign-in before returning to Intwo Pulse.",
+    );
+  }
+
+  throw new Error(`Microsoft sign-in failed: ${message}`);
 }
 
 /** Default auth provider — swap this binding to use MsalAuthProvider in a dev build. */

@@ -12,7 +12,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: "1.0.0",
   orientation: "portrait",
   scheme: "intwopulse",
+  icon: "./assets/icon.png",
   userInterfaceStyle: "light",
+  splash: {
+    image: "./assets/icon.png",
+    resizeMode: "contain",
+    backgroundColor: "#F26522",
+  },
   newArchEnabled: true,
   ios: {
     supportsTablet: true,
@@ -20,6 +26,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.intwo.pulse",
+    adaptiveIcon: {
+      foregroundImage: "./assets/adaptive-icon.png",
+      backgroundColor: "#F26522",
+    },
   },
   plugins: ["expo-router", "expo-secure-store", "expo-web-browser", "@react-native-community/datetimepicker"],
   experiments: {

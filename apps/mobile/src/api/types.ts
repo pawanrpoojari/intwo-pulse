@@ -55,6 +55,7 @@ export interface PurchaseRequisitionLine {
   amount: number;
   vendor: string | null;
   deliveryAddress: string | null;
+  buyingLegalEntity: string | null;
   financialDimensions: FinancialDimensions | null;
 }
 
@@ -73,7 +74,7 @@ export interface PurchaseRequisition {
 }
 
 export interface CreatePurchaseRequisitionRequest {
-  legalEntity: string;
+  legalEntity?: string | null;
   currency: string;
   deliveryDate: string | null;
   justification: string | null;
@@ -94,6 +95,7 @@ export interface CreatePurchaseRequisitionLineRequest {
   quantity: number;
   unit: string;
   unitPrice: number;
+  legalEntity?: string | null;
   vendor?: string | null;
   deliveryAddress?: string | null;
   financialDimensions?: FinancialDimensions | null;
@@ -105,6 +107,7 @@ export interface UpdatePurchaseRequisitionLineRequest {
   quantity?: number | null;
   unit?: string | null;
   unitPrice?: number | null;
+  legalEntity?: string | null;
   vendor?: string | null;
   deliveryAddress?: string | null;
   financialDimensions?: FinancialDimensions | null;

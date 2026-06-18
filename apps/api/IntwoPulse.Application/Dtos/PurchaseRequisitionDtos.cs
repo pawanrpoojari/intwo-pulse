@@ -30,6 +30,7 @@ public sealed record PurchaseRequisitionLineDto(
     decimal Amount,
     string? Vendor,
     string? DeliveryAddress,
+    string? BuyingLegalEntity,
     FinancialDimensionsDto? FinancialDimensions);
 
 public sealed record PurchaseRequisitionDto(
@@ -46,7 +47,7 @@ public sealed record PurchaseRequisitionDto(
     IReadOnlyList<PurchaseRequisitionLineDto> Lines);
 
 public sealed record CreatePurchaseRequisitionRequest(
-    string LegalEntity,
+    string? LegalEntity,
     string Currency,
     DateOnly? DeliveryDate,
     string? Justification,
@@ -65,6 +66,7 @@ public sealed record CreatePurchaseRequisitionLineRequest(
     decimal Quantity,
     string Unit,
     decimal UnitPrice,
+    string? LegalEntity,
     string? Vendor,
     string? DeliveryAddress,
     FinancialDimensionsDto? FinancialDimensions);
@@ -75,6 +77,7 @@ public sealed record UpdatePurchaseRequisitionLineRequest(
     decimal? Quantity,
     string? Unit,
     decimal? UnitPrice,
+    string? LegalEntity,
     string? Vendor,
     string? DeliveryAddress,
     FinancialDimensionsDto? FinancialDimensions);

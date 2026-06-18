@@ -19,7 +19,6 @@ import { StatusPill } from "../../../src/components/ui/StatusPill";
 import { useTheme } from "../../../src/theme/ThemeProvider";
 import {
   formatDate,
-  formatMoney,
   metadataLabel,
   PR_STATUS_FILTERS,
 } from "../../../src/utils/prFormat";
@@ -162,20 +161,14 @@ export default function PurchaseRequisitionListScreen() {
                   <Text style={[styles.description, { color: theme.colors.textSecondary }]}>
                     {item.description ?? "No description"}
                   </Text>
-                  <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-                    {item.legalEntity}
-                    {item.vendor
-                      ? ` · ${metadataLabel(metadataQuery.data?.vendors ?? [], item.vendor)}`
-                      : ""}
+                  {item.vendor ? (
+                    <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+                      {metadataLabel(metadataQuery.data?.vendors ?? [], item.vendor)}
+                    </Text>
+                  ) : null}
+                  <Text style={{ color: theme.colors.textMuted, fontSize: 13, marginTop: 8 }}>
+                    {formatDate(item.deliveryDate)}
                   </Text>
-                  <View style={styles.rowFooter}>
-                    <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-                      {formatDate(item.deliveryDate)}
-                    </Text>
-                    <Text style={[styles.amount, { color: theme.colors.accent }]}>
-                      {formatMoney(item.totalAmount, item.currency)}
-                    </Text>
-                  </View>
                 </View>
               </Pressable>
             )}
@@ -223,13 +216,6 @@ const styles = StyleSheet.create({
   number: { fontSize: 17, fontWeight: "700", flex: 1 },
   description: { fontSize: 15, marginTop: 8, lineHeight: 21 },
   meta: { fontSize: 13, marginTop: 6 },
-  rowFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 12,
-  },
-  amount: { fontSize: 16, fontWeight: "700" },
   empty: {
     padding: 28,
     marginTop: 16,

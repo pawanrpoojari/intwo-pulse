@@ -31,6 +31,21 @@ public static class DependencyInjection
         services.AddScoped<ITenantResolver, TenantResolver>();
 
         var demoMode = configuration.GetValue<bool>($"{DynamicsOptions.SectionName}:DemoMode");
+        var keyVaultUri = configuration["KeyVault:Uri"];
+
+        if (!demoMode && string.IsNullOrWhiteSpace(keyVaultUri))
+        {
+            throw new InvalidOperationException(
+                "Dynamics:DemoMode is false but KeyVault:Uri is not configured. " +
+                "Set KeyVault:Uri (for OBO certificate access) or set Dynamics:DemoMode to true for local demo data.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(keyVaultUri))
+        {
+            services.AddSingleton(_ => new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential()));
+            services.AddSingleton<KeyVaultHealthCheck>();
+        }
+
         if (demoMode)
         {
             services.AddSingleton<DemoPurchaseRequisitionStore>();
@@ -72,13 +87,6 @@ public static class DependencyInjection
 
         services.AddDbContext<AppDbContext>((_, options) =>
             options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
-
-        var keyVaultUri = configuration["KeyVault:Uri"];
-        if (!string.IsNullOrWhiteSpace(keyVaultUri))
-        {
-            services.AddSingleton(_ => new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential()));
-            services.AddSingleton<KeyVaultHealthCheck>();
-        }
 
         return services;
     }

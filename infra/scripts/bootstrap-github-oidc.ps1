@@ -51,15 +51,31 @@ az role assignment create `
 
 $federatedName = "github-$GitHubOrg-$GitHubRepo-main"
 Write-Host "Adding federated credential for repo $GitHubOrg/$GitHubRepo (branch main)..." -ForegroundColor Cyan
-$credential = @{
+$mainCredential = @{
   name        = $federatedName
   issuer      = 'https://token.actions.githubusercontent.com'
   subject     = "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/main"
   description = 'GitHub Actions main branch'
   audiences   = @('api://AzureADTokenExchange')
-} | ConvertTo-Json -Compress
+}
+$mainCredentialFile = Join-Path $env:TEMP "federated-credential-main.json"
+$mainCredential | ConvertTo-Json -Depth 5 | Set-Content -Path $mainCredentialFile -Encoding utf8
+az ad app federated-credential create --id $appObjectId --parameters "@$mainCredentialFile" --output none
+Remove-Item -Path $mainCredentialFile -ErrorAction SilentlyContinue
 
-az ad app federated-credential create --id $appObjectId --parameters $credential --output none
+$envFederatedName = "github-$GitHubOrg-$GitHubRepo-production"
+Write-Host "Adding federated credential for GitHub environment production..." -ForegroundColor Cyan
+$envCredential = @{
+  name        = $envFederatedName
+  issuer      = 'https://token.actions.githubusercontent.com'
+  subject     = "repo:${GitHubOrg}/${GitHubRepo}:environment:production"
+  description = 'GitHub Actions production environment'
+  audiences   = @('api://AzureADTokenExchange')
+}
+$envCredentialFile = Join-Path $env:TEMP "federated-credential-production.json"
+$envCredential | ConvertTo-Json -Depth 5 | Set-Content -Path $envCredentialFile -Encoding utf8
+az ad app federated-credential create --id $appObjectId --parameters "@$envCredentialFile" --output none
+Remove-Item -Path $envCredentialFile -ErrorAction SilentlyContinue
 
 Write-Host ""
 Write-Host "SUCCESS. Add these GitHub repository secrets (Settings → Secrets → Actions):" -ForegroundColor Green

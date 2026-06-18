@@ -7,7 +7,7 @@ public sealed class CreatePurchaseRequisitionRequestValidator : AbstractValidato
 {
     public CreatePurchaseRequisitionRequestValidator()
     {
-        RuleFor(x => x.LegalEntity).NotEmpty().MaximumLength(20);
+        RuleFor(x => x.LegalEntity).MaximumLength(20).When(x => x.LegalEntity is not null);
         RuleFor(x => x.Currency).NotEmpty().MaximumLength(3);
         RuleFor(x => x.Justification).MaximumLength(2000);
         RuleFor(x => x.Notes).MaximumLength(2000);
@@ -34,7 +34,8 @@ public sealed class CreatePurchaseRequisitionLineRequestValidator : AbstractVali
         RuleFor(x => x.Quantity).GreaterThan(0);
         RuleFor(x => x.Unit).NotEmpty().MaximumLength(20);
         RuleFor(x => x.UnitPrice).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.Vendor).MaximumLength(20);
+        RuleFor(x => x.LegalEntity).NotEmpty().MaximumLength(20);
+        RuleFor(x => x.Vendor).MaximumLength(20).When(x => x.Vendor is not null);
         RuleFor(x => x.DeliveryAddress).MaximumLength(200);
     }
 }
@@ -48,6 +49,7 @@ public sealed class UpdatePurchaseRequisitionLineRequestValidator : AbstractVali
         RuleFor(x => x.Quantity).GreaterThan(0).When(x => x.Quantity.HasValue);
         RuleFor(x => x.Unit).MaximumLength(20);
         RuleFor(x => x.UnitPrice).GreaterThanOrEqualTo(0).When(x => x.UnitPrice.HasValue);
+        RuleFor(x => x.LegalEntity).MaximumLength(20);
         RuleFor(x => x.Vendor).MaximumLength(20);
         RuleFor(x => x.DeliveryAddress).MaximumLength(200);
     }

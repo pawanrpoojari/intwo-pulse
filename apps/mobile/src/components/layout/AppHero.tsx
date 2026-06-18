@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppLogo } from "../ui/AppLogo";
 import { useTheme } from "../../theme/ThemeProvider";
 
 interface AppHeroProps {
@@ -32,7 +33,7 @@ export function AppHero({ title, subtitle, compact = false, rightAction, style }
 
       <View style={styles.row}>
         <View style={styles.textCol}>
-          <Text style={[styles.brand, { color: theme.colors.white }]}>Intwo Pulse</Text>
+          <AppLogo size={compact ? 28 : 32} style={styles.brandLogo} />
           <Text style={[styles.title, { color: theme.colors.white }]}>{title}</Text>
           {subtitle ? (
             <Text style={[styles.subtitle, { color: theme.colors.white }]}>{subtitle}</Text>
@@ -74,13 +75,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   textCol: { flex: 1, paddingRight: 8 },
-  brand: {
-    fontSize: 11,
-    letterSpacing: 1.4,
-    fontWeight: "700",
-    opacity: 0.85,
-    marginBottom: 6,
-  },
+  brandLogo: { marginBottom: 10 },
   title: {
     fontSize: 26,
     fontWeight: "700",

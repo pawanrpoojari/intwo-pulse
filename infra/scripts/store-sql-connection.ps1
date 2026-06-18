@@ -11,11 +11,11 @@ param(
 
 $connectionString = "Server=tcp:$SqlServerFqdn,1433;Initial Catalog=$DatabaseName;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;Authentication=Active Directory Default;"
 
-Write-Host "Storing SQL connection string in Key Vault as 'Sql--ConnectionString'..." -ForegroundColor Cyan
+Write-Host "Storing SQL connection string in Key Vault as 'ConnectionStrings--Sql'..." -ForegroundColor Cyan
 az keyvault secret set `
   --vault-name $KeyVaultName `
-  --name 'Sql--ConnectionString' `
+  --name 'ConnectionStrings--Sql' `
   --value $connectionString `
   --output none
 
-Write-Host "Done. The API reads this via Key Vault configuration (maps to ConnectionStrings:Sql)." -ForegroundColor Green
+Write-Host "Done. The API reads this as ConnectionStrings:Sql via Key Vault configuration." -ForegroundColor Green

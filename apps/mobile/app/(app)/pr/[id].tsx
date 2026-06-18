@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -11,7 +11,6 @@ import {
 import {
   useDeleteLine,
   usePrMetadata,
-  useProfile,
   usePurchaseRequisition,
   useSubmitPurchaseRequisition,
   useUpdatePurchaseRequisition,
@@ -19,7 +18,6 @@ import {
 import { PrWorkflowStatus } from "../../../src/api/types";
 import { DatePickerField } from "../../../src/components/ui/DatePickerField";
 import { FormField, ReadOnlyField } from "../../../src/components/ui/FormField";
-import { OptionPicker } from "../../../src/components/ui/OptionPicker";
 import { PrimaryButton } from "../../../src/components/ui/PrimaryButton";
 import { DetailSkeleton } from "../../../src/components/ui/Skeleton";
 import { StatusPill } from "../../../src/components/ui/StatusPill";
@@ -29,7 +27,6 @@ import {
   formatMoney,
   isDraft,
   metadataLabel,
-  prStatusLabel,
 } from "../../../src/utils/prFormat";
 
 export default function PurchaseRequisitionDetailScreen() {
@@ -40,13 +37,10 @@ export default function PurchaseRequisitionDetailScreen() {
 
   const detailQuery = usePurchaseRequisition(requisitionId);
   const metadataQuery = usePrMetadata();
-  const profileQuery = useProfile();
   const updateMutation = useUpdatePurchaseRequisition(requisitionId);
   const submitMutation = useSubmitPurchaseRequisition(requisitionId);
   const deleteLineMutation = useDeleteLine(requisitionId);
 
-  const [legalEntity, setLegalEntity] = useState("");
-  const [currency, setCurrency] = useState("");
   const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
   const [justification, setJustification] = useState("");
   const [notes, setNotes] = useState("");
@@ -55,24 +49,16 @@ export default function PurchaseRequisitionDetailScreen() {
 
   const requisition = detailQuery.data;
   const editable = requisition ? isDraft(requisition.workflowStatus) : false;
+  const currency = requisition?.currency ?? "USD";
 
   useEffect(() => {
     if (!requisition) {
       return;
     }
-    setLegalEntity(requisition.legalEntity);
-    setCurrency(requisition.currency);
     setDeliveryDate(requisition.deliveryDate);
     setJustification(requisition.justification ?? "");
     setNotes(requisition.notes ?? "");
   }, [requisition]);
-
-  const legalEntityOptions = useMemo(() => {
-    const entities = profileQuery.data?.legalEntities?.length
-      ? profileQuery.data.legalEntities
-      : ["USMF"];
-    return entities.map((code) => ({ code, name: code }));
-  }, [profileQuery.data?.legalEntities]);
 
   const headerVendor = requisition?.lines[0]?.vendor ?? null;
 
@@ -81,8 +67,6 @@ export default function PurchaseRequisitionDetailScreen() {
     setMessage(null);
     try {
       await updateMutation.mutateAsync({
-        legalEntity,
-        currency,
         deliveryDate,
         justification,
         notes,
@@ -99,8 +83,6 @@ export default function PurchaseRequisitionDetailScreen() {
     try {
       if (editable) {
         await updateMutation.mutateAsync({
-          legalEntity,
-          currency,
           deliveryDate,
           justification,
           notes,
@@ -168,9 +150,6 @@ export default function PurchaseRequisitionDetailScreen() {
         >
           <View style={styles.headerRow}>
             <StatusPill status={requisition.workflowStatus} />
-            <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-              {prStatusLabel(requisition.workflowStatus)}
-            </Text>
           </View>
 
           <ReadOnlyField label="Requisition number" value={requisition.requisitionNumber} />
@@ -193,18 +172,6 @@ export default function PurchaseRequisitionDetailScreen() {
         >
           {editable ? (
             <>
-              <OptionPicker
-                label="Company (legal entity)"
-                value={legalEntity}
-                options={legalEntityOptions}
-                onChange={setLegalEntity}
-              />
-              <OptionPicker
-                label="Currency"
-                value={currency}
-                options={metadataQuery.data?.currencies ?? []}
-                onChange={setCurrency}
-              />
               <DatePickerField
                 label="Requested / delivery date"
                 value={deliveryDate}
@@ -244,8 +211,6 @@ export default function PurchaseRequisitionDetailScreen() {
             </>
           ) : (
             <>
-              <ReadOnlyField label="Company" value={requisition.legalEntity} />
-              <ReadOnlyField label="Currency" value={requisition.currency} />
               <ReadOnlyField label="Requested date" value={formatDate(requisition.deliveryDate)} />
               <ReadOnlyField label="Justification" value={requisition.justification ?? "—"} />
               <ReadOnlyField label="Notes" value={requisition.notes ?? "—"} />
@@ -288,6 +253,7 @@ export default function PurchaseRequisitionDetailScreen() {
               Line {line.lineNumber}: {line.description}
             </Text>
             <Text style={{ color: theme.colors.textMuted, fontSize: 13, marginTop: 4 }}>
+              {line.buyingLegalEntity ? `${line.buyingLegalEntity} · ` : ""}
               {line.category} · {line.quantity} {line.unit} × {formatMoney(line.unitPrice, currency)}
             </Text>
             <Text style={[styles.lineAmount, { color: theme.colors.accent }]}>

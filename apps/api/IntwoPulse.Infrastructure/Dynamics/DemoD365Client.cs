@@ -59,6 +59,7 @@ public sealed class DemoPurchaseRequisitionStore
                     UnitPrice = 850.00m,
                     Vendor = "1001",
                     DeliveryAddress = "DXB-HQ",
+                    BuyingLegalEntity = "USMF",
                     FinancialDimensions = new FinancialDimensionsDto("CC100", "IT", null),
                 },
             ],
@@ -88,6 +89,7 @@ public sealed class DemoPurchaseRequisitionStore
                     UnitPrice = 12.50m,
                     Vendor = "2002",
                     DeliveryAddress = "DXB-HQ",
+                    BuyingLegalEntity = "USMF",
                     FinancialDimensions = new FinancialDimensionsDto("CC200", "Admin", null),
                 },
             ],
@@ -118,6 +120,7 @@ public sealed class DemoPurchaseRequisitionStore
                     UnitPrice = 1200.00m,
                     Vendor = "3003",
                     DeliveryAddress = "DXB-DC",
+                    BuyingLegalEntity = "USMF",
                     FinancialDimensions = new FinancialDimensionsDto("CC100", "IT", "PRJ-42"),
                 },
             ],
@@ -171,6 +174,8 @@ public sealed class DemoLine
     public string? Vendor { get; set; }
 
     public string? DeliveryAddress { get; set; }
+
+    public string? BuyingLegalEntity { get; set; }
 
     public FinancialDimensionsDto? FinancialDimensions { get; set; }
 
@@ -243,7 +248,7 @@ public sealed class DemoD365Client(DemoPurchaseRequisitionStore store) : ID365Cl
             Id = id,
             RequisitionNumber = store.NextRequisitionNumber(),
             Requester = "Demo User",
-            LegalEntity = request.LegalEntity,
+            LegalEntity = request.LegalEntity ?? string.Empty,
             Currency = request.Currency,
             DeliveryDate = request.DeliveryDate,
             Justification = request.Justification,
@@ -326,6 +331,7 @@ public sealed class DemoD365Client(DemoPurchaseRequisitionStore store) : ID365Cl
             UnitPrice = request.UnitPrice,
             Vendor = request.Vendor,
             DeliveryAddress = request.DeliveryAddress,
+            BuyingLegalEntity = request.LegalEntity ?? requisition.LegalEntity,
             FinancialDimensions = request.FinancialDimensions,
         };
 
@@ -508,5 +514,6 @@ public sealed class DemoD365Client(DemoPurchaseRequisitionStore store) : ID365Cl
             line.Amount,
             line.Vendor,
             line.DeliveryAddress,
+            line.BuyingLegalEntity,
             line.FinancialDimensions);
 }
